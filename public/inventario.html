@@ -1,0 +1,1959 @@
+
+
+html = r'''<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abba Music | Sistema de Inventario</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --sidebar-width: 265px;
+      --primary-dark: #101828;
+      --primary: #1d4ed8;
+      --soft-bg: #f3f6fb;
+      --card-border: #e5e7eb;
+      --danger-soft: #fee2e2;
+      --warning-soft: #fef3c7;
+      --success-soft: #dcfce7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--soft-bg);
+      color: #1f2937;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-width);
+      background: linear-gradient(180deg, #111827 0%, #0f172a 100%);
+      color: #fff;
+      z-index: 1030;
+      overflow-y: auto;
+      transition: transform .25s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 24px 22px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .brand-logo {
+      width: 45px;
+      height: 45px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      font-size: 1.3rem;
+      box-shadow: 0 8px 22px rgba(37,99,235,.35);
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: .3px;
+    }
+
+    .brand small {
+      color: #94a3b8;
+    }
+
+    .sidebar-nav {
+      padding: 18px 14px;
+    }
+
+    .nav-title {
+      color: #64748b;
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      padding: 14px 12px 8px;
+      font-weight: 700;
+    }
+
+    .sidebar .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .sidebar .nav-link:hover,
+    .sidebar .nav-link.active {
+      color: #fff;
+      background: linear-gradient(90deg, rgba(37,99,235,.85), rgba(14,165,233,.55));
+      transform: translateX(2px);
+    }
+
+    .main {
+      margin-left: var(--sidebar-width);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      min-height: 74px;
+      background: rgba(255,255,255,.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+    }
+
+    .content {
+      padding: 24px;
+    }
+
+    .page-section {
+      display: none;
+    }
+
+    .page-section.active {
+      display: block;
+      animation: fadeIn .2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-card,
+    .panel {
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, .05);
+    }
+
+    .stat-card {
+      padding: 20px;
+      height: 100%;
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.3rem;
+    }
+
+    .stat-label {
+      color: #64748b;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .panel-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid #eef2f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-body {
+      padding: 18px 20px;
+    }
+
+    .table thead th {
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: #64748b;
+      border-bottom-width: 1px;
+      white-space: nowrap;
+    }
+
+    .table td {
+      vertical-align: middle;
+    }
+
+    .product-img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      background: #f8fafc;
+    }
+
+    .placeholder-img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: #e2e8f0;
+      color: #64748b;
+      font-size: 1.2rem;
+    }
+
+    .badge-stock {
+      min-width: 74px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      padding: 55px 20px;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .empty-state i {
+      font-size: 3rem;
+      color: #cbd5e1;
+    }
+
+    .form-control,
+    .form-select {
+      border-radius: 11px;
+      min-height: 43px;
+      border-color: #dbe2ea;
+    }
+
+    .btn {
+      border-radius: 11px;
+      font-weight: 600;
+    }
+
+    .modal-content {
+      border: none;
+      border-radius: 18px;
+      box-shadow: 0 25px 70px rgba(15, 23, 42, .24);
+    }
+
+    .modal-header {
+      border-bottom-color: #eef2f7;
+    }
+
+    .modal-footer {
+      border-top-color: #eef2f7;
+    }
+
+    .connection-dot {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34,197,94,.14);
+    }
+
+    .connection-dot.offline {
+      background: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239,68,68,.14);
+    }
+
+    .toast-container {
+      z-index: 2000;
+    }
+
+    .chart-wrap {
+      height: 310px;
+      position: relative;
+    }
+
+    .mobile-menu {
+      display: none;
+    }
+
+    @media (max-width: 991.98px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .main {
+        margin-left: 0;
+      }
+
+      .mobile-menu {
+        display: inline-flex;
+      }
+
+      .content {
+        padding: 18px 14px;
+      }
+
+      .topbar {
+        padding: 12px 14px;
+      }
+
+      .sidebar-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15,23,42,.45);
+        z-index: 1025;
+        display: none;
+      }
+
+      .sidebar-overlay.show {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><i class="bi bi-soundwave"></i></div>
+      <div>
+        <h1>ABBA MUSIC</h1>
+        <small>Inventario empresarial</small>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-title">Principal</div>
+      <a class="nav-link active" data-section="dashboard">
+        <i class="bi bi-grid-1x2-fill"></i>
+        Dashboard
+      </a>
+      <a class="nav-link" data-section="productos">
+        <i class="bi bi-box-seam-fill"></i>
+        Productos
+      </a>
+      <a class="nav-link" data-section="ventas">
+        <i class="bi bi-cart-check-fill"></i>
+        Ventas
+      </a>
+      <a class="nav-link" data-section="clientes">
+        <i class="bi bi-people-fill"></i>
+        Clientes
+      </a>
+
+      <div class="nav-title">Análisis</div>
+      <a class="nav-link" data-section="prediccion">
+        <i class="bi bi-graph-up-arrow"></i>
+        Predicción de stock
+      </a>
+
+      <a class="nav-link" data-section="reportes">
+    <i class="bi bi-bar-chart-line-fill"></i>
+    Reportes
+</a>
+    </nav>
+  </aside>
+ 
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-outline-secondary mobile-menu" id="btnMenu">
+          <i class="bi bi-list"></i>
+        </button>
+        <div>
+          <h2 class="h5 mb-0 fw-bold" id="pageTitle">Dashboard</h2>
+          <small class="text-secondary">Sistema de inventario Abba Music</small>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        <span class="small text-secondary d-none d-md-inline">
+          <span class="connection-dot" id="connectionDot"></span>
+          <span id="connectionText">Conectado a la API</span>
+        </span>
+        <button class="btn btn-primary" id="btnRefresh">
+          <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <section class="page-section active" id="section-dashboard">
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <div class="stat-label">Productos registrados</div>
+                  <div class="stat-value" id="statProductos">0</div>
+                </div>
+                <div class="stat-icon bg-primary-subtle text-primary">
+                  <i class="bi bi-box-seam"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <div class="stat-label">Valor del inventario</div>
+                  <div class="stat-value" id="statValor">S/ 0.00</div>
+                </div>
+                <div class="stat-icon bg-success-subtle text-success">
+                  <i class="bi bi-cash-stack"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <div class="stat-label">Stock bajo</div>
+                  <div class="stat-value" id="statStockBajo">0</div>
+                </div>
+                <div class="stat-icon bg-warning-subtle text-warning">
+                  <i class="bi bi-exclamation-triangle"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <div class="stat-label">Ventas registradas</div>
+                  <div class="stat-value" id="statVentas">0</div>
+                </div>
+                <div class="stat-icon bg-info-subtle text-info">
+                  <i class="bi bi-receipt"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-xl-8">
+            <div class="panel h-100">
+              <div class="panel-header">
+                <div>
+                  <h3 class="h6 fw-bold mb-1">Ventas por producto</h3>
+                  <small class="text-secondary">Unidades vendidas acumuladas</small>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="chart-wrap">
+                  <canvas id="salesChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="panel h-100">
+              <div class="panel-header">
+                <div>
+                  <h3 class="h6 fw-bold mb-1">Estado del stock</h3>
+                  <small class="text-secondary">Distribución actual</small>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="chart-wrap">
+                  <canvas id="stockChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel mt-4">
+          <div class="panel-header">
+            <div>
+              <h3 class="h6 fw-bold mb-1">Productos con stock crítico</h3>
+              <small class="text-secondary">Productos con 3 unidades o menos</small>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Stock</th>
+                  <th>Precio</th>
+                </tr>
+              </thead>
+              <tbody id="criticalStockBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRODUCTOS -->
+      <section class="page-section" id="section-productos">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="h5 fw-bold mb-1">Gestión de productos</h3>
+              <small class="text-secondary">Administra el catálogo y el stock</small>
+            </div>
+            <button class="btn btn-primary" id="btnNuevoProducto">
+              <i class="bi bi-plus-lg me-1"></i> Nuevo producto
+            </button>
+          </div>
+
+          <div class="panel-body border-bottom">
+            <div class="row g-3">
+              <div class="col-md-7">
+                <div class="input-group">
+                  <span class="input-group-text bg-white">
+                    <i class="bi bi-search"></i>
+                  </span>
+                  <input
+                    type="search"
+                    class="form-control"
+                    id="searchProducto"
+                    placeholder="Buscar por nombre, código o categoría"
+                  />
+                </div>
+              </div>
+              <div class="col-md-5">
+                <select class="form-select" id="filterCategoria">
+                  <option value="">Todas las categorías</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Código</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Estado</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="productosBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VENTAS -->
+      <section class="page-section" id="section-ventas">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="h5 fw-bold mb-1">Registro de ventas</h3>
+              <small class="text-secondary">Cada venta descuenta automáticamente el stock</small>
+            </div>
+            <button class="btn btn-success" id="btnNuevaVenta">
+              <i class="bi bi-cart-plus me-1"></i> Nueva venta
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Producto</th>
+                  <th>Cliente</th>
+                  <th>Cantidad</th>
+                  <th>Precio unitario</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="ventasBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section class="page-section" id="section-clientes">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="h5 fw-bold mb-1">Gestión de clientes</h3>
+              <small class="text-secondary">Datos de contacto de tus compradores</small>
+            </div>
+            <button class="btn btn-primary" id="btnNuevoCliente">
+              <i class="bi bi-person-plus me-1"></i> Nuevo cliente
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Documento</th>
+                  <th>Teléfono</th>
+                  <th>Correo</th>
+                  <th>Dirección</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="clientesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+<!-- REPORTES -->
+<section class="page-section" id="section-reportes">
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h3 class="h5 fw-bold mb-1">Reportes Generales</h3>
+                <small class="text-secondary">
+                    Indicadores generales del sistema
+                </small>
+            </div>
+        </div>
+
+        <div class="panel-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Ventas Totales</div>
+                        <div class="stat-value" id="repVentas">S/ 0.00</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Clientes</div>
+                        <div class="stat-value" id="repClientes">0</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Productos</div>
+                        <div class="stat-value" id="repProductos">0</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Stock Bajo</div>
+                        <div class="stat-value" id="repStock">0</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+      <!-- PREDICCIÓN -->
+      <section class="page-section" id="section-prediccion">
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="panel h-100">
+              <div class="panel-header">
+                <div>
+                  <h3 class="h5 fw-bold mb-1">Predicción de demanda</h3>
+                  <small class="text-secondary">Estimación basada en ventas históricas</small>
+                </div>
+              </div>
+              <div class="panel-body">
+                <form id="formPrediccion">
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Producto</label>
+                    <select class="form-select" id="predProducto" required></select>
+                  </div>
+
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Periodo a estimar</label>
+                    <select class="form-select" id="predPeriodo">
+                      <option value="7">Próximos 7 días</option>
+                      <option value="15">Próximos 15 días</option>
+                      <option value="30" selected>Próximos 30 días</option>
+                    </select>
+                  </div>
+
+                  <button class="btn btn-primary w-100" type="submit">
+                    <i class="bi bi-stars me-1"></i> Calcular predicción
+                  </button>
+                </form>
+
+                <div class="alert alert-info mt-4 mb-0">
+                  <strong>Nota:</strong> esta versión calcula una proyección estadística
+                  con el promedio diario de ventas. Puedes conectarla posteriormente
+                  con un modelo Python.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="panel h-100">
+              <div class="panel-header">
+                <div>
+                  <h3 class="h5 fw-bold mb-1">Resultado</h3>
+                  <small class="text-secondary">Recomendación de reposición</small>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div id="predictionResult" class="empty-state">
+                  <i class="bi bi-graph-up-arrow"></i>
+                  <h4 class="h6 fw-bold mt-3">Selecciona un producto</h4>
+                  <p class="mb-0">El sistema analizará las ventas registradas.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL PRODUCTO -->
+  <div class="modal fade" id="productoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <form id="formProducto">
+          <div class="modal-header">
+            <h5 class="modal-title" id="productoModalTitle">Nuevo producto</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <input type="hidden" id="productoId" />
+
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label fw-semibold">Nombre del producto *</label>
+                <input class="form-control" id="productoNombre" required maxlength="120" />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Código *</label>
+                <input class="form-control" id="productoCodigo" required maxlength="30" />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Categoría *</label>
+                <input
+                  class="form-control"
+                  id="productoCategoria"
+                  required
+                  placeholder="Ej. Micrófonos"
+                  maxlength="60"
+                />
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Precio de venta *</label>
+                <input
+                  class="form-control"
+                  id="productoPrecio"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                />
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Stock *</label>
+                <input
+                  class="form-control"
+                  id="productoStock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Costo</label>
+                <input
+                  class="form-control"
+                  id="productoCosto"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="0"
+                />
+              </div>
+
+              <div class="col-md-8">
+                <label class="form-label fw-semibold">URL de imagen</label>
+                <input
+                  class="form-control"
+                  id="productoImagen"
+                  type="url"
+                  placeholder="https://..."
+                />
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold">Descripción</label>
+                <textarea
+                  class="form-control"
+                  id="productoDescripcion"
+                  rows="3"
+                  maxlength="500"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-1"></i> Guardar producto
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CLIENTE -->
+  <div class="modal fade" id="clienteModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <form id="formCliente">
+          <div class="modal-header">
+            <h5 class="modal-title" id="clienteModalTitle">Nuevo cliente</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <input type="hidden" id="clienteId" />
+
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label class="form-label fw-semibold">Nombre completo / Empresa *</label>
+                <input class="form-control" id="clienteNombre" required maxlength="120" />
+              </div>
+
+              <div class="col-md-5">
+                <label class="form-label fw-semibold">DNI / RUC</label>
+                <input class="form-control" id="clienteDocumento" maxlength="20" />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Teléfono</label>
+                <input class="form-control" id="clienteTelefono" maxlength="20" />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Correo</label>
+                <input class="form-control" id="clienteCorreo" type="email" maxlength="120" />
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold">Dirección</label>
+                <input class="form-control" id="clienteDireccion" maxlength="180" />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-1"></i> Guardar cliente
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VENTA -->
+  <div class="modal fade" id="ventaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <form id="formVenta">
+          <div class="modal-header">
+            <h5 class="modal-title">Registrar venta</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Producto *</label>
+                <select class="form-select" id="ventaProducto" required></select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Cliente</label>
+                <select class="form-select" id="ventaCliente"></select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Cantidad *</label>
+                <input
+                  class="form-control"
+                  id="ventaCantidad"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value="1"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Precio unitario</label>
+                <input class="form-control" id="ventaPrecio" type="number" readonly />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Total</label>
+                <input class="form-control fw-bold" id="ventaTotal" type="text" readonly />
+              </div>
+
+              <div class="col-12">
+                <div class="alert alert-secondary mb-0" id="ventaStockInfo">
+                  Selecciona un producto para ver el stock disponible.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check2-circle me-1"></i> Confirmar venta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3">
+    <div class="toast align-items-center border-0 text-bg-success" id="appToast" role="alert">
+      <div class="d-flex">
+        <div class="toast-body" id="toastMessage">Operación completada.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    "use strict";
+
+    /*
+      IMPORTANTE:
+      Este inventario usa estas rutas del backend:
+      GET    /productos
+      POST   /productos
+      PUT    /productos/:id
+      DELETE /productos/:id
+
+      GET    /clientes
+      POST   /clientes
+      PUT    /clientes/:id
+      DELETE /clientes/:id
+
+      GET    /ventas
+      POST   /ventas
+
+      Ejecuta esta página desde Express:
+      http://localhost:3000
+    */
+
+    const API = {
+      productos: "/productos",
+      clientes: "/clientes",
+      ventas: "/ventas"
+    };
+
+    const state = {
+      productos: [],
+      clientes: [],
+      ventas: [],
+      salesChart: null,
+      stockChart: null
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => document.querySelectorAll(selector);
+
+    const productoModal = new bootstrap.Modal($("#productoModal"));
+    const clienteModal = new bootstrap.Modal($("#clienteModal"));
+    const ventaModal = new bootstrap.Modal($("#ventaModal"));
+    const appToast = new bootstrap.Toast($("#appToast"), { delay: 2800 });
+
+    function getId(item) {
+      return item?._id || item?.id || "";
+    }
+
+    function money(value) {
+      return new Intl.NumberFormat("es-PE", {
+        style: "currency",
+        currency: "PEN",
+        minimumFractionDigits: 2
+      }).format(Number(value || 0));
+    }
+
+    function formatDate(value) {
+      if (!value) return "Sin fecha";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return new Intl.DateTimeFormat("es-PE", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(date);
+    }
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeArray(data) {
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.data)) return data.data;
+      if (Array.isArray(data?.items)) return data.items;
+      return [];
+    }
+
+    async function apiFetch(url, options = {}) {
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        },
+        ...options
+      };
+
+      const response = await fetch(url, config);
+      let payload = null;
+
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        const message =
+          payload?.error ||
+          payload?.message ||
+          `Error HTTP ${response.status}`;
+        throw new Error(message);
+      }
+
+      return payload;
+    }
+
+    function setConnection(ok, message = "") {
+      $("#connectionDot").classList.toggle("offline", !ok);
+      $("#connectionText").textContent =
+        message || (ok ? "Conectado a la API" : "API sin conexión");
+    }
+
+    function showToast(message, type = "success") {
+      const toast = $("#appToast");
+      toast.className = `toast align-items-center border-0 text-bg-${type}`;
+      $("#toastMessage").textContent = message;
+      appToast.show();
+    }
+
+    function emptyRow(colspan, title, detail = "") {
+      return `
+        <tr>
+          <td colspan="${colspan}">
+            <div class="empty-state">
+              <i class="bi bi-inbox"></i>
+              <h4 class="h6 fw-bold mt-3">${escapeHtml(title)}</h4>
+              <p class="mb-0">${escapeHtml(detail)}</p>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    async function loadAll() {
+      $("#btnRefresh").disabled = true;
+      $("#btnRefresh").innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Actualizando';
+
+      try {
+        const [productos, clientes, ventas] = await Promise.all([
+          apiFetch(API.productos),
+          apiFetch(API.clientes),
+          apiFetch(API.ventas)
+        ]);
+
+        state.productos = normalizeArray(productos);
+        state.clientes = normalizeArray(clientes);
+        state.ventas = normalizeArray(ventas);
+
+        setConnection(true);
+        renderAll();
+      } catch (error) {
+        console.error(error);
+        setConnection(false, "No se pudo conectar");
+        showToast(error.message, "danger");
+      } finally {
+        $("#btnRefresh").disabled = false;
+        $("#btnRefresh").innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Actualizar';
+      }
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderProductos();
+      renderClientes();
+      renderVentas();
+      fillCategoriaFilter();
+      fillProductoSelects();
+      fillClienteSelect();
+    }
+
+    function productNameById(id) {
+      const product = state.productos.find((p) => getId(p) === id);
+      return product?.nombre || "Producto no disponible";
+    }
+
+    function clientNameById(id) {
+      if (!id) return "Cliente general";
+      const client = state.clientes.find((c) => getId(c) === id);
+      return client?.nombre || "Cliente general";
+    }
+
+    function renderDashboard() {
+      const totalProductos = state.productos.length;
+      const valorInventario = state.productos.reduce(
+        (sum, p) => sum + Number(p.precio || 0) * Number(p.stock || 0),
+        0
+      );
+      const stockBajo = state.productos.filter(
+        (p) => Number(p.stock || 0) <= 3
+      ).length;
+
+      $("#statProductos").textContent = totalProductos;
+      $("#statValor").textContent = money(valorInventario);
+      $("#statStockBajo").textContent = stockBajo;
+      $("#statVentas").textContent = state.ventas.length;
+      
+
+      const critical = state.productos
+        .filter((p) => Number(p.stock || 0) <= 3)
+        .sort((a, b) => Number(a.stock || 0) - Number(b.stock || 0));
+
+      $("#criticalStockBody").innerHTML = critical.length
+        ? critical
+            .map(
+              (p) => `
+                <tr>
+                  <td class="fw-semibold">${escapeHtml(p.nombre)}</td>
+                  <td>${escapeHtml(p.categoria || "Sin categoría")}</td>
+                  <td><span class="badge text-bg-danger">${Number(p.stock || 0)}</span></td>
+                  <td>${money(p.precio)}</td>
+                </tr>
+              `
+            )
+            .join("")
+        : emptyRow(4, "No hay stock crítico", "Todos los productos tienen más de 3 unidades.");
+
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const soldMap = new Map();
+
+      for (const venta of state.ventas) {
+        const productId =
+          venta.productoId ||
+          venta.producto_id ||
+          venta.producto?._id ||
+          venta.producto?.id ||
+          "";
+
+        const productName =
+          venta.productoNombre ||
+          venta.producto?.nombre ||
+          productNameById(productId);
+
+        const quantity = Number(venta.cantidad || 0);
+        soldMap.set(productName, (soldMap.get(productName) || 0) + quantity);
+      }
+
+      const salesEntries = [...soldMap.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8);
+
+      if (state.salesChart) state.salesChart.destroy();
+      state.salesChart = new Chart($("#salesChart"), {
+        type: "bar",
+        data: {
+          labels: salesEntries.map(([name]) => name),
+          datasets: [
+            {
+              label: "Unidades vendidas",
+              data: salesEntries.map(([, qty]) => qty),
+              borderWidth: 1,
+              borderRadius: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          }
+        }
+      });
+
+      const normal = state.productos.filter((p) => Number(p.stock || 0) > 3).length;
+      const low = state.productos.filter(
+        (p) => Number(p.stock || 0) > 0 && Number(p.stock || 0) <= 3
+      ).length;
+      const out = state.productos.filter((p) => Number(p.stock || 0) === 0).length;
+
+      if (state.stockChart) state.stockChart.destroy();
+      state.stockChart = new Chart($("#stockChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Stock normal", "Stock bajo", "Agotado"],
+          datasets: [
+            {
+              data: [normal, low, out],
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: {
+              position: "bottom"
+            }
+          }
+        }
+      });
+    }
+
+    function filteredProducts() {
+      const term = $("#searchProducto").value.trim().toLowerCase();
+      const category = $("#filterCategoria").value;
+
+      return state.productos.filter((p) => {
+        const searchable = [
+          p.nombre,
+          p.codigo,
+          p.categoria
+        ].join(" ").toLowerCase();
+
+        const matchesTerm = !term || searchable.includes(term);
+        const matchesCategory = !category || p.categoria === category;
+        return matchesTerm && matchesCategory;
+      });
+    }
+
+    function stockStatus(stock) {
+      const n = Number(stock || 0);
+      if (n === 0) {
+        return { text: "Agotado", className: "text-bg-danger" };
+      }
+      if (n <= 3) {
+        return { text: "Stock bajo", className: "text-bg-warning" };
+      }
+      return { text: "Disponible", className: "text-bg-success" };
+    }
+
+    function renderProductos() {
+      const items = filteredProducts();
+
+      $("#productosBody").innerHTML = items.length
+        ? items
+            .map((p) => {
+              const id = getId(p);
+              const status = stockStatus(p.stock);
+              const image = p.imagen
+                ? `<img src="${escapeHtml(p.imagen)}" class="product-img" alt="${escapeHtml(p.nombre)}" onerror="this.outerHTML='<div class=&quot;placeholder-img&quot;><i class=&quot;bi bi-image&quot;></i></div>'">`
+                : `<div class="placeholder-img"><i class="bi bi-image"></i></div>`;
+
+              return `
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      ${image}
+                      <div>
+                        <div class="fw-semibold">${escapeHtml(p.nombre)}</div>
+                        <small class="text-secondary">${escapeHtml(p.descripcion || "Sin descripción")}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>${escapeHtml(p.codigo || "-")}</td>
+                  <td>${escapeHtml(p.categoria || "Sin categoría")}</td>
+                  <td class="fw-semibold">${money(p.precio)}</td>
+                  <td>${Number(p.stock || 0)}</td>
+                  <td><span class="badge badge-stock ${status.className}">${status.text}</span></td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="editProduct('${id}')">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct('${id}')">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")
+        : emptyRow(7, "No hay productos", "Registra tu primer producto o cambia los filtros.");
+    }
+
+    function fillCategoriaFilter() {
+      const selected = $("#filterCategoria").value;
+      const categories = [...new Set(
+        state.productos
+          .map((p) => (p.categoria || "").trim())
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b));
+
+      $("#filterCategoria").innerHTML =
+        '<option value="">Todas las categorías</option>' +
+        categories
+          .map(
+            (c) =>
+              `<option value="${escapeHtml(c)}" ${c === selected ? "selected" : ""}>${escapeHtml(c)}</option>`
+          )
+          .join("");
+    }
+
+    function openNewProduct() {
+      $("#formProducto").reset();
+      $("#productoId").value = "";
+      $("#productoCosto").value = "0";
+      $("#productoModalTitle").textContent = "Nuevo producto";
+      productoModal.show();
+    }
+
+    window.editProduct = function (id) {
+      const p = state.productos.find((item) => getId(item) === id);
+      if (!p) return;
+
+      $("#productoId").value = id;
+      $("#productoNombre").value = p.nombre || "";
+      $("#productoCodigo").value = p.codigo || "";
+      $("#productoCategoria").value = p.categoria || "";
+      $("#productoPrecio").value = Number(p.precio || 0);
+      $("#productoStock").value = Number(p.stock || 0);
+      $("#productoCosto").value = Number(p.costo || 0);
+      $("#productoImagen").value = p.imagen || "";
+      $("#productoDescripcion").value = p.descripcion || "";
+      $("#productoModalTitle").textContent = "Editar producto";
+      productoModal.show();
+    };
+
+    window.deleteProduct = async function (id) {
+      const p = state.productos.find((item) => getId(item) === id);
+      if (!p) return;
+
+      const accepted = confirm(`¿Eliminar el producto "${p.nombre}"?`);
+      if (!accepted) return;
+
+      try {
+        await apiFetch(`${API.productos}/${id}`, { method: "DELETE" });
+        showToast("Producto eliminado correctamente.");
+        await loadAll();
+      } catch (error) {
+        showToast(error.message, "danger");
+      }
+    };
+
+    async function submitProduct(event) {
+      event.preventDefault();
+
+      const id = $("#productoId").value;
+      const payload = {
+        nombre: $("#productoNombre").value.trim(),
+        codigo: $("#productoCodigo").value.trim(),
+        categoria: $("#productoCategoria").value.trim(),
+        precio: Number($("#productoPrecio").value),
+        stock: Number($("#productoStock").value),
+        costo: Number($("#productoCosto").value || 0),
+        imagen: $("#productoImagen").value.trim(),
+        descripcion: $("#productoDescripcion").value.trim(),
+        actualizadoEn: new Date().toISOString()
+      };
+
+      if (!payload.nombre || !payload.codigo || !payload.categoria) {
+        showToast("Completa los campos obligatorios.", "warning");
+        return;
+      }
+
+      try {
+        if (id) {
+          await apiFetch(`${API.productos}/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+          showToast("Producto actualizado correctamente.");
+        } else {
+          payload.creadoEn = new Date().toISOString();
+          await apiFetch(API.productos, {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          showToast("Producto registrado correctamente.");
+        }
+
+        productoModal.hide();
+        await loadAll();
+      } catch (error) {
+        showToast(error.message, "danger");
+      }
+    }
+
+    function renderClientes() {
+      $("#clientesBody").innerHTML = state.clientes.length
+        ? state.clientes
+            .map((c) => {
+              const id = getId(c);
+              return `
+                <tr>
+                  <td class="fw-semibold">${escapeHtml(c.nombre)}</td>
+                  <td>${escapeHtml(c.documento || "-")}</td>
+                  <td>${escapeHtml(c.telefono || "-")}</td>
+                  <td>${escapeHtml(c.correo || "-")}</td>
+                  <td>${escapeHtml(c.direccion || "-")}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="editClient('${id}')">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClient('${id}')">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")
+        : emptyRow(6, "No hay clientes", "Registra tu primer cliente.");
+    }
+
+    function openNewClient() {
+      $("#formCliente").reset();
+      $("#clienteId").value = "";
+      $("#clienteModalTitle").textContent = "Nuevo cliente";
+      clienteModal.show();
+    }
+
+    window.editClient = function (id) {
+      const c = state.clientes.find((item) => getId(item) === id);
+      if (!c) return;
+
+      $("#clienteId").value = id;
+      $("#clienteNombre").value = c.nombre || "";
+      $("#clienteDocumento").value = c.documento || "";
+      $("#clienteTelefono").value = c.telefono || "";
+      $("#clienteCorreo").value = c.correo || "";
+      $("#clienteDireccion").value = c.direccion || "";
+      $("#clienteModalTitle").textContent = "Editar cliente";
+      clienteModal.show();
+    };
+
+    window.deleteClient = async function (id) {
+      const c = state.clientes.find((item) => getId(item) === id);
+      if (!c) return;
+
+      const accepted = confirm(`¿Eliminar al cliente "${c.nombre}"?`);
+      if (!accepted) return;
+
+      try {
+        await apiFetch(`${API.clientes}/${id}`, { method: "DELETE" });
+        showToast("Cliente eliminado correctamente.");
+        await loadAll();
+      } catch (error) {
+        showToast(error.message, "danger");
+      }
+    };
+
+    async function submitClient(event) {
+      event.preventDefault();
+
+      const id = $("#clienteId").value;
+      const payload = {
+        nombre: $("#clienteNombre").value.trim(),
+        documento: $("#clienteDocumento").value.trim(),
+        telefono: $("#clienteTelefono").value.trim(),
+        correo: $("#clienteCorreo").value.trim(),
+        direccion: $("#clienteDireccion").value.trim(),
+        actualizadoEn: new Date().toISOString()
+      };
+
+      try {
+        if (id) {
+          await apiFetch(`${API.clientes}/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+          showToast("Cliente actualizado correctamente.");
+        } else {
+          payload.creadoEn = new Date().toISOString();
+          await apiFetch(API.clientes, {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          showToast("Cliente registrado correctamente.");
+        }
+
+        clienteModal.hide();
+        await loadAll();
+      } catch (error) {
+        showToast(error.message, "danger");
+      }
+    }
+
+    function renderVentas() {
+      const sorted = [...state.ventas].sort((a, b) => {
+        const dateA = new Date(a.fecha || a.creadoEn || 0).getTime();
+        const dateB = new Date(b.fecha || b.creadoEn || 0).getTime();
+        return dateB - dateA;
+      });
+
+      $("#ventasBody").innerHTML = sorted.length
+        ? sorted
+            .map((v) => {
+              const productId =
+                v.productoId ||
+                v.producto_id ||
+                v.producto?._id ||
+                v.producto?.id ||
+                "";
+
+              const clientId =
+                v.clienteId ||
+                v.cliente_id ||
+                v.cliente?._id ||
+                v.cliente?.id ||
+                "";
+
+              const productName =
+                v.productoNombre ||
+                v.producto?.nombre ||
+                productNameById(productId);
+
+              const clientName =
+                v.clienteNombre ||
+                v.cliente?.nombre ||
+                clientNameById(clientId);
+
+              const quantity = Number(v.cantidad || 0);
+              const unitPrice = Number(v.precioUnitario ?? v.precio ?? 0);
+              const total = Number(v.total ?? quantity * unitPrice);
+
+              return `
+                <tr>
+                  <td>${formatDate(v.fecha || v.creadoEn)}</td>
+                  <td class="fw-semibold">${escapeHtml(productName)}</td>
+                  <td>${escapeHtml(clientName)}</td>
+                  <td>${quantity}</td>
+                  <td>${money(unitPrice)}</td>
+                  <td class="fw-bold text-success">${money(total)}</td>
+                </tr>
+              `;
+            })
+            .join("")
+        : emptyRow(6, "No hay ventas registradas", "Registra la primera venta.");
+    }
+
+    function fillProductoSelects() {
+      const availableProducts = state.productos.filter((p) => Number(p.stock || 0) > 0);
+      const options = availableProducts
+        .map(
+          (p) => `
+            <option value="${getId(p)}">
+              ${escapeHtml(p.nombre)} — Stock: ${Number(p.stock || 0)}
+            </option>
+          `
+        )
+        .join("");
+
+      $("#ventaProducto").innerHTML =
+        '<option value="">Selecciona un producto</option>' + options;
+
+      $("#predProducto").innerHTML =
+        '<option value="">Selecciona un producto</option>' +
+        state.productos
+          .map(
+            (p) => `<option value="${getId(p)}">${escapeHtml(p.nombre)}</option>`
+          )
+          .join("");
+    }
+
+    function fillClienteSelect() {
+      $("#ventaCliente").innerHTML =
+        '<option value="">Cliente general</option>' +
+        state.clientes
+          .map(
+            (c) => `<option value="${getId(c)}">${escapeHtml(c.nombre)}</option>`
+          )
+          .join("");
+    }
+
+    function updateSaleCalculation() {
+      const productId = $("#ventaProducto").value;
+      const product = state.productos.find((p) => getId(p) === productId);
+      const quantity = Number($("#ventaCantidad").value || 0);
+
+      if (!product) {
+        $("#ventaPrecio").value = "";
+        $("#ventaTotal").value = money(0);
+        $("#ventaStockInfo").textContent =
+          "Selecciona un producto para ver el stock disponible.";
+        return;
+      }
+
+      const price = Number(product.precio || 0);
+      const stock = Number(product.stock || 0);
+
+      $("#ventaPrecio").value = price.toFixed(2);
+      $("#ventaTotal").value = money(quantity * price);
+      $("#ventaStockInfo").innerHTML =
+        `Stock disponible: <strong>${stock}</strong> unidades.`;
+    }
+
+    function openNewSale() {
+      $("#formVenta").reset();
+      $("#ventaCantidad").value = "1";
+      fillProductoSelects();
+      fillClienteSelect();
+      updateSaleCalculation();
+      ventaModal.show();
+    }
+
+   async function submitSale(event) {
+  event.preventDefault();
+
+  const boton = event.submitter;
+
+  const productId = String($("#ventaProducto").value || "").trim();
+  const clientId = String($("#ventaCliente").value || "").trim();
+  const quantity = Number($("#ventaCantidad").value);
+
+  const product = state.productos.find(
+    (p) => String(getId(p)) === productId
+  );
+
+  const client = state.clientes.find(
+    (c) => String(getId(c)) === clientId
+  );
+
+  if (!product) {
+    showToast("Selecciona un producto válido.", "warning");
+    return;
+  }
+
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    showToast("La cantidad debe ser mayor que cero.", "warning");
+    return;
+  }
+
+  const currentStock = Number(product.stock || 0);
+
+  if (quantity > currentStock) {
+    showToast(
+      `Stock insuficiente. Disponible: ${currentStock}`,
+      "warning"
+    );
+    return;
+  }
+
+  const payload = {
+    productoId: productId,
+    productoNombre: product.nombre,
+    clienteId: clientId || null,
+    clienteNombre: client?.nombre || "Cliente general",
+    cantidad: quantity,
+    precioUnitario: Number(product.precio || 0)
+  };
+
+  try {
+    if (boton) {
+      boton.disabled = true;
+      boton.innerHTML =
+        '<span class="spinner-border spinner-border-sm"></span> Guardando...';
+    }
+
+    await apiFetch(API.ventas, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    ventaModal.hide();
+
+    showToast("✅ Venta registrada correctamente.", "success");
+
+    await loadAll();
+
+    $("#formVenta").reset();
+
+  } catch (error) {
+    console.error(error);
+
+    showToast(
+      error.message || "No se pudo registrar la venta.",
+      "danger"
+    );
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.innerHTML = "Guardar";
+    }
+  }
+}
+    function calculatePrediction(event) {
+      event.preventDefault();
+
+      const productId = $("#predProducto").value;
+      const daysToPredict = Number($("#predPeriodo").value);
+      const product = state.productos.find((p) => getId(p) === productId);
+
+      if (!product) {
+        showToast("Selecciona un producto.", "warning");
+        return;
+      }
+
+      const relatedSales = state.ventas.filter((v) => {
+        const id =
+          v.productoId ||
+          v.producto_id ||
+          v.producto?._id ||
+          v.producto?.id ||
+          "";
+        return id === productId;
+      });
+
+      const totalSold = relatedSales.reduce(
+        (sum, v) => sum + Number(v.cantidad || 0),
+        0
+      );
+
+      let historicalDays = 30;
+      if (relatedSales.length > 1) {
+        const timestamps = relatedSales
+          .map((v) => new Date(v.fecha || v.creadoEn || Date.now()).getTime())
+          .filter(Number.isFinite)
+          .sort((a, b) => a - b);
+
+        if (timestamps.length > 1) {
+          historicalDays = Math.max(
+            1,
+            Math.ceil((timestamps.at(-1) - timestamps[0]) / 86400000) + 1
+          );
+        }
+      }
+
+      const dailyAverage = totalSold / historicalDays;
+      const projectedDemand = Math.ceil(dailyAverage * daysToPredict);
+      const currentStock = Number(product.stock || 0);
+      const suggestedPurchase = Math.max(0, projectedDemand - currentStock);
+      const coverageDays =
+        dailyAverage > 0 ? Math.floor(currentStock / dailyAverage) : null;
+
+      let recommendation = "";
+      let alertClass = "success";
+
+      if (relatedSales.length === 0) {
+        recommendation =
+          "Todavía no hay ventas históricas suficientes para este producto.";
+        alertClass = "warning";
+      } else if (suggestedPurchase > 0) {
+        recommendation =
+          `Se recomienda comprar al menos ${suggestedPurchase} unidades para cubrir la demanda estimada.`;
+        alertClass = "danger";
+      } else {
+        recommendation =
+          "El stock actual sería suficiente para cubrir la demanda estimada.";
+      }
+
+      $("#predictionResult").innerHTML = `
+  <div class="row g-3">
+    <div class="col-sm-6">
+      <div class="stat-card border">
+        <div class="stat-label">Producto analizado</div>
+        <div class="h5 fw-bold mt-2">${escapeHtml(product.nombre)}</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <div class="stat-card border">
+        <div class="stat-label">Ventas últimos 30 días</div>
+        <div class="stat-value">${totalSold}</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <div class="stat-card border">
+        <div class="stat-label">Demanda estimada (${daysToPredict} días)</div>
+        <div class="stat-value">${projectedDemand}</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <div class="stat-card border">
+        <div class="stat-label">Cobertura aproximada</div>
+        <div class="stat-value">
+          ${coverageDays === null ? "Sin datos" : `${coverageDays} días`}
+        </div>
+      </div>
+    </div>
+
+
+    <div class="col-sm-6">
+      <div class="stat-card border">
+        <div class="stat-label">Stock actual</div>
+        <div class="stat-value">${currentStock}</div>
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <div class="stat-card border">
+        <div class="stat-label">Compra sugerida</div>
+        <div class="stat-value">${suggestedPurchase}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-${alertClass} mt-4 mb-0">
+    <h4 class="h6 fw-bold">Recomendación automática</h4>
+    <p class="mb-0">${escapeHtml(recommendation)}</p>
+  </div>
+`;
+    }
+
+    function switchSection(section) {
+      $$(".page-section").forEach((item) => item.classList.remove("active"));
+      $$(".sidebar .nav-link").forEach((item) => item.classList.remove("active"));
+
+      $(`#section-${section}`).classList.add("active");
+      $(`.sidebar .nav-link[data-section="${section}"]`).classList.add("active");
+
+      const titles = {
+    dashboard: "Dashboard",
+    productos: "Productos",
+    ventas: "Ventas",
+    clientes: "Clientes",
+    reportes: "Reportes",
+    prediccion: "Predicción de stock"
+};
+
+      $("#pageTitle").textContent = titles[section] || "Inventario";
+      closeSidebar();
+    }
+
+    function openSidebar() {
+      $("#sidebar").classList.add("open");
+      $("#sidebarOverlay").classList.add("show");
+    }
+
+    function closeSidebar() {
+      $("#sidebar").classList.remove("open");
+      $("#sidebarOverlay").classList.remove("show");
+    }
+
+    function bindEvents() {
+      $$(".sidebar .nav-link").forEach((link) => {
+        link.addEventListener("click", () => switchSection(link.dataset.section));
+      });
+
+      $("#btnMenu").addEventListener("click", openSidebar);
+      $("#sidebarOverlay").addEventListener("click", closeSidebar);
+      $("#btnRefresh").addEventListener("click", loadAll);
+
+      $("#btnNuevoProducto").addEventListener("click", openNewProduct);
+      $("#btnNuevoCliente").addEventListener("click", openNewClient);
+      $("#btnNuevaVenta").addEventListener("click", openNewSale);
+
+      $("#formProducto").addEventListener("submit", submitProduct);
+      $("#formCliente").addEventListener("submit", submitClient);
+      $("#formVenta").addEventListener("submit", submitSale);
+      $("#formPrediccion").addEventListener("submit", calculatePrediction);
+
+      $("#searchProducto").addEventListener("input", renderProductos);
+      $("#filterCategoria").addEventListener("change", renderProductos);
+
+      $("#ventaProducto").addEventListener("change", updateSaleCalculation);
+      $("#ventaCantidad").addEventListener("input", updateSaleCalculation);
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      bindEvents();
+      await loadAll();
+    });
+  </script>
+</body>
+</html>

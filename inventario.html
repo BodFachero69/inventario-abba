@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Inventario — Abba Jireh Corporation</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --brand-blue: #0b3d91;
+      --brand-gold: #c79b2d;
+    }
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f4f6fb; margin:0; }
+    .sidebar { background: linear-gradient(180deg,var(--brand-blue), #0a2e6b); color: #fff; min-height:100vh; padding: 1rem; }
+    .brand { font-weight:700; letter-spacing:0.4px; color: #fff; }
+    .brand .dot { color: var(--brand-gold); margin-left:6px; }
+    .nav-link { color: rgba(255,255,255,0.95); }
+    .nav-link.active { background: rgba(255,255,255,0.06); border-radius:8px; }
+    header.topbar { background: #fff; padding: 1rem 1.5rem; box-shadow: 0 2px 6px rgba(10,20,40,0.04); display:flex; justify-content:space-between; align-items:center; }
+    .card-summary { border-left: 6px solid var(--brand-blue); }
+    .table-img { width:64px; height:48px; object-fit:cover; border-radius:6px; border:1px solid #eee; }
+    .low-stock { background: #fff4e6; color: #6b3f00; padding:6px 8px; border-radius:6px; font-weight:600; }
+    .btn-gold { background: var(--brand-gold); color: #072048; border: none; }
+    .btn-gold:hover { opacity:0.95; }
+    .small-muted { color:#6b7280; font-size:0.9rem; }
+    .sticky-add { position: fixed; right: 20px; bottom: 20px; z-index: 1050; }
+    .stock-zero { background:#ffecec; color:#c53030; font-weight:700; padding:4px 8px; border-radius:6px; }
+    .stock-low { background:#fff7e6; color:#8a5a00; font-weight:700; padding:4px 8px; border-radius:6px; }
+    .stock-ok { background:#edfef1; color:#116530; font-weight:700; padding:4px 8px; border-radius:6px; }
+    @media (max-width: 992px){ .sidebar{ display:none; } }
+  </style>
+</head>
+<body>
+
+<div class="d-flex">
+  <!-- Sidebar -->
+  <aside class="sidebar d-flex flex-column col-lg-2 p-3">
+    <div class="mb-4">
+      <h4 class="brand">ABBA JIREH <span class="dot">•</span></h4>
+      <div class="small-muted">Sistemas de Audio — RUC: 20566034094</div>
+    </div>
+
+    <nav class="nav flex-column mt-4">
+      <a class="nav-link active py-2" href="#" id="nav-inventario"><i class="bi bi-box-seam me-2"></i>Inventario</a>
+      <a class="nav-link py-2" href="#" id="nav-clientes"><i class="bi bi-people me-2"></i>Clientes</a>
+      <a class="nav-link py-2" href="#" id="nav-reportes"><i class="bi bi-bar-chart-line me-2"></i>Reportes</a>
+      <a class="nav-link py-2" href="#" id="nav-config"><i class="bi bi-gear me-2"></i>Configuración</a>
+    </nav>
+
+    <div class="mt-auto small-muted">
+      <div>Usuario: <strong>abba</strong></div>
+      <div class="mt-2">Proyecto: Inventario</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-fill">
+    <header class="topbar">
+      <div>
+        <h5 class="mb-0">Inventario — Abba Jireh Corporation</h5>
+        <small class="small-muted">Panel de control de productos, clientes y reportes</small>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-primary" id="btn-reset">Restaurar inicial</button>
+        <button class="btn btn-gold" id="btn-add-product" data-bs-toggle="modal" data-bs-target="#productModal"><i class="bi bi-plus-circle me-1"></i>Agregar producto</button>
+      </div>
+    </header>
+
+    <div class="container-fluid p-4">
+      <!-- Inventario view -->
+      <section id="view-inventario">
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <div class="card p-3 card-summary">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <small class="small-muted">Total productos</small>
+                  <h4 id="total-products">0</h4>
+                </div>
+                <div><i class="bi bi-box-seam" style="font-size:24px;color:var(--brand-blue)"></i></div>
+              </div>
+              <div class="small-muted mt-2">Productos distintos en inventario.</div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <div class="card p-3">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <small class="small-muted">Valor total inventario</small>
+                  <h4 id="valor-inventario">S/ 0.00</h4>
+                </div>
+                <div><i class="bi bi-wallet2" style="font-size:24px;color:var(--brand-blue)"></i></div>
+              </div>
+              <div class="small-muted mt-2">Suma stock × precio unitario.</div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <div class="card p-3">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <small class="small-muted">Productos con stock bajo</small>
+                  <h4 id="stock-bajo">0</h4>
+                </div>
+                <div><i class="bi bi-exclamation-triangle" style="font-size:24px;color:#ff8c00"></i></div>
+              </div>
+              <div class="small-muted mt-2">Umbral: 5 unidades</div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <div class="card p-3">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <small class="small-muted">Ingresos últimos 7 días</small>
+                  <h4 id="ingresos-7d">S/ 0.00</h4>
+                </div>
+                <div><i class="bi bi-graph-up" style="font-size:24px;color:var(--brand-blue)"></i></div>
+              </div>
+              <div class="small-muted mt-2">Ventas registradas en la última semana</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="card p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex gap-2 align-items-center">
+              <select id="filtro-categoria" class="form-select form-select-sm" style="width:220px;">
+                <option value="todos">Todas las categorías</option>
+              </select>
+              <input id="buscador" class="form-control form-control-sm" placeholder="Buscar por nombre o SKU" style="min-width:220px"/>
+              <button class="btn btn-outline-secondary btn-sm" id="btn-export">Exportar CSV</button>
+              <button class="btn btn-outline-secondary btn-sm" id="btn-sql">Generar SQL</button>
+            </div>
+
+            <div class="small-muted">Items listados: <span id="table-count">0</span></div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" id="tabla-main">
+              <thead class="table-light">
+                <tr>
+                  <th></th>
+                  <th>SKU</th>
+                  <th>Nombre</th>
+                  <th>Marca</th>
+                  <th>Categoría</th>
+                  <th>Stock</th>
+                  <th>Precio (S/)</th>
+                  <th>Total (S/)</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-productos"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sales / register -->
+        <div class="card mt-3 p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">Registro de ventas</h6>
+            <div>
+              <button class="btn btn-outline-success btn-sm" id="btn-open-sale" data-bs-toggle="modal" data-bs-target="#saleModal"><i class="bi bi-cart-plus"></i> Registrar venta</button>
+              <button class="btn btn-outline-danger btn-sm" id="btn-clear-sales">Limpiar ventas</button>
+            </div>
+          </div>
+          <div class="mt-3">
+            <table class="table table-sm">
+              <thead>
+                <tr><th>Fecha</th><th>Items</th><th>Total (S/)</th></tr>
+              </thead>
+              <tbody id="sales-log"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clientes view -->
+      <section id="view-clientes" class="d-none">
+        <div class="card p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5>Registro de Clientes</h5>
+            <button class="btn btn-gold" id="btn-add-client" data-bs-toggle="modal" data-bs-target="#clientModal"><i class="bi bi-person-plus"></i> Nuevo cliente</button>
+          </div>
+          <div class="mt-3">
+            <table class="table table-striped">
+              <thead><tr><th>Nombre</th><th>Contacto</th><th>Notas</th><th>Fecha</th></tr></thead>
+              <tbody id="clients-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reportes view -->
+      <section id="view-reportes" class="d-none">
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card p-3 mb-3">
+              <h6>Ingresos últimos 7 días</h6>
+              <canvas id="chart-ingresos" style="height:260px"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card p-3 mb-3">
+              <h6>Productos más vendidos (últimos 30 días)</h6>
+              <canvas id="chart-top" style="height:260px"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Config view -->
+      <section id="view-config" class="d-none">
+        <div class="card p-3">
+          <h6>Configuración</h6>
+          <p class="small-muted">Exportar/importar, limpiar datos o preparar migración a base de datos.</p>
+          <div class="mt-2">
+            <button class="btn btn-outline-secondary me-2" id="btn-export-all-json">Exportar JSON</button>
+            <button class="btn btn-outline-danger" id="btn-clear-all">Borrar todo (productos y ventas)</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Floating quick add -->
+<div class="sticky-add">
+  <button class="btn btn-primary btn-lg rounded-circle" id="quickAdd" title="Agregar producto rápido"><i class="bi bi-plus-lg"></i></button>
+</div>
+
+<!-- Product Modal -->
+<div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="productForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Agregar / Editar Producto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editIndex" />
+          <div class="row g-2">
+            <div class="col-md-4"><label class="form-label">SKU</label><input id="p-sku" class="form-control" required></div>
+            <div class="col-md-8"><label class="form-label">Nombre</label><input id="p-name" class="form-control" required></div>
+            <div class="col-md-4"><label class="form-label">Marca</label><input id="p-brand" class="form-control"></div>
+            <div class="col-md-4"><label class="form-label">Categoría</label><input id="p-cat" class="form-control" placeholder="audio, tecnologia, oster, imaco..."></div>
+            <div class="col-md-2"><label class="form-label">Stock</label><input id="p-stock" type="number" class="form-control" min="0" required></div>
+            <div class="col-md-2"><label class="form-label">Precio S/</label><input id="p-price" type="number" class="form-control" step="0.01" min="0" required></div>
+            <div class="col-md-12"><label class="form-label">URL imagen (opcional)</label><input id="p-img" class="form-control" placeholder="https://..."></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Client Modal -->
+<div class="modal fade" id="clientModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-md modal-dialog-centered">
+    <div class="modal-content">
+      <form id="clientForm">
+        <div class="modal-header"><h5 class="modal-title">Registrar cliente</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="mb-2"><label class="form-label">Nombre</label><input id="c-name" class="form-control" required></div>
+          <div class="mb-2"><label class="form-label">Contacto (teléfono/WhatsApp)</label><input id="c-contact" class="form-control"></div>
+          <div class="mb-2"><label class="form-label">Notas</label><textarea id="c-notes" class="form-control" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancelar</button><button class="btn btn-primary" type="submit">Guardar cliente</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Sale Modal -->
+<div class="modal fade" id="saleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="saleForm">
+        <div class="modal-header"><h5 class="modal-title">Registrar Venta</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div id="sale-items-area" style="max-height:380px;overflow:auto;"></div>
+          <hr/>
+          <div class="row">
+            <div class="col-md-6"><label>Cliente (opcional)</label><select id="sale-client" class="form-select"><option value="">-- cliente --</option></select></div>
+            <div class="col-md-6 text-end"><label>Total</label><h4 id="sale-total">S/ 0.00</h4></div>
+          </div>
+          <small class="small-muted">Al confirmar, el stock se decrementará automáticamente.</small>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancelar</button><button class="btn btn-success" type="submit">Confirmar venta</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap + JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ========== Datos iniciales ========== 
+   Productos cargados aquí (SKU, nombre, marca, categoría, stock, precio, imagenURL)
+   Precios y stocks basados en la información que proporcionaste.
+*/
+const initialProducts = [
+  { sku: "SC-57BT", name: "Scorpion SC-57BT", brand:"Scorpion", category:"audio", stock:7, price:90.00, image:"https://i.imgur.com/0R6rQwB.png" },
+  { sku: "SH-PGA48", name: "Shure PGA-48", brand:"Shure", category:"audio", stock:3, price:120.00, image:"https://i.imgur.com/2kXWlqT.png" },
+  { sku: "SH-PGA58-R", name: "Shure PGA-58 (réplica)", brand:"Shure", category:"audio", stock:3, price:80.00, image:"https://i.imgur.com/wG7Xj1K.png" },
+  { sku: "SH-SM58-R", name: "Shure SM-58 (réplica)", brand:"Shure", category:"audio", stock:2, price:100.00, image:"https://i.imgur.com/2kXWlqT.png" },
+  { sku: "SH-BETA57A", name: "Shure Beta 57A", brand:"Shure", category:"audio", stock:2, price:130.00, image:"https://i.imgur.com/3mKZQd2.png" },
+  { sku: "HM-01", name: "Máquina de humo (unidad)", brand:"Generic", category:"audio", stock:2, price:130.00, image:"https://i.imgur.com/9yUQb2n.png" },
+  { sku: "EALSEN-1", name: "Micrófono inalámbrico Ealsen", brand:"Ealsen", category:"audio", stock:2, price:120.00, image:"https://i.imgur.com/7uOqZ9V.png" },
+  { sku: "ONTOP-HIGH", name: "Micrófono gama alta On-TOP", brand:"On-TOP", category:"audio", stock:1, price:550.00, image:"https://i.imgur.com/9fXJtQ4.png" },
+  { sku: "BB-BT668N", name: "BlackBlack BT-668N", brand:"BlackBlack", category:"audio", stock:1, price:140.00, image:"https://i.imgur.com/8vQp2oB.png" },
+  { sku: "TUMAN-X4", name: "Micrófono x4 Tuman (pack)", brand:"Tuman", category:"audio", stock:5, price:280.00, image:"https://i.imgur.com/q1u1YzU.png" },
+
+  { sku: "OP-9011B", name: "Kit Solar / Linterna OPALUX", brand:"Opalux", category:"tecnologia", stock:20, price:120.00, image:"https://i.imgur.com/1Yj4t5K.png" },
+  { sku: "BT-149-C", name: "SET-5 Colores Bolsa - Esponja / Micrófono BATBLACK", brand:"Batblack", category:"audio", stock:5, price:16.00, image:"https://i.imgur.com/T8lq2Sv.png" },
+  { sku: "PSBRS", name: "Consola Digital PRO SERIES (8 canales)", brand:"ProSeries", category:"audio", stock:2, price:450.00, image:"https://i.imgur.com/6cQ2dLP.png" },
+  { sku: "BT-U168", name: "Micrófono Pro 'BATBLACK' inalámbrico UHF", brand:"Batblack", category:"audio", stock:2, price:420.00, image:"https://i.imgur.com/8vQp2oB.png" },
+  { sku: "BT-4D2C", name: "Consola Amplificada 'BATBLACK' 600W", brand:"Batblack", category:"audio", stock:1, price:450.90, image:"https://i.imgur.com/6cQ2dLP.png" },
+
+  { sku: "CAJA15B", name: "Caja Amplificada 15''", brand:"Generic", category:"audio", stock:2, price:900.00, image:"https://i.imgur.com/4V9h7zR.png" },
+  { sku: "CHARG-USB-C", name: "Cargador Rápido USB-C", brand:"Generic", category:"tecnologia", stock:10, price:8.00, image:"https://i.imgur.com/Qp6s8jV.png" },
+  { sku: "SOP-MAG", name: "Soporte Magnético Celular", brand:"Generic", category:"tecnologia", stock:8, price:35.00, image:"https://i.imgur.com/9m9Nl3T.png" },
+
+  { sku: "BTD9G", name: "Micrófono profesional BATBLACK inalámbrico UHF", brand:"Batblack", category:"audio", stock:11, price:259.00, image:"https://i.imgur.com/8vQp2oB.png" },
+  { sku: "BTN-58B", name: "Micrófono BATBLACK dinámico profesional", brand:"Batblack", category:"audio", stock:4, price:75.00, image:"https://i.imgur.com/6cQ2dLP.png" },
+  { sku: "BTP4X", name: "Mixer 4 Canales Profesional BATBLACK", brand:"Batblack", category:"audio", stock:3, price:220.00, image:"https://i.imgur.com/6cQ2dLP.png" },
+  { sku: "SNH", name: "SENNHEISER E85", brand:"Sennheiser", category:"audio", stock:0, price:120.00, image:"https://i.imgur.com/placeholder.png" },
+
+  { sku: "BT-6595B", name: "Parlante Ambiental BATBLACK BT-6595 (180W)", brand:"Batblack", category:"audio", stock:3, price:303.63, image:"https://i.imgur.com/placeholder.png" },
+  { sku: "BT-4032B", name: "Parlante Ambiental BATBLACK BT-4032 (70W)", brand:"Batblack", category:"audio", stock:3, price:129.13, image:"https://i.imgur.com/placeholder.png" },
+  { sku: "BT-27T2", name: "Parlante Portátil BATBLACK BT-27T2", brand:"Batblack", category:"audio", stock:3, price:136.11, image:"https://i.imgur.com/placeholder.png" },
+
+  { sku: "BT-PM1200", name: "BATBLACK BT-PM1200 Consola Amplificada 12 Canales", brand:"Batblack", category:"audio", stock:3, price:1273.85, image:"https://i.imgur.com/placeholder.png" },
+  { sku: "BT-1203SUB11", name: "Kit Parlante Activo 12\" Torre Array 4 (3800W)", brand:"Batblack", category:"audio", stock:3, price:3800.00, image:"https://i.imgur.com/placeholder.png" },
+  { sku: "BEH-WING", name: "Behringer WING Compact - Mezclador 48ch", brand:"Behringer", category:"audio", stock:3, price:11342.50, image:"https://i.imgur.com/placeholder.png" }
+];
+
+// localStorage keys
+const KEY_PRODUCTS = 'abba_products_v2';
+const KEY_SALES = 'abba_sales_v2';
+const KEY_CLIENTS = 'abba_clients_v2';
+
+// Helpers
+const fmt = v => Number(v||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// load state or init
+let products = JSON.parse(localStorage.getItem(KEY_PRODUCTS) || 'null');
+if (!products) { products = initialProducts.slice(); localStorage.setItem(KEY_PRODUCTS, JSON.stringify(products)); }
+let sales = JSON.parse(localStorage.getItem(KEY_SALES) || 'null'); if(!sales){ sales = []; localStorage.setItem(KEY_SALES, JSON.stringify(sales)); }
+let clients = JSON.parse(localStorage.getItem(KEY_CLIENTS) || 'null'); if(!clients){ clients = []; localStorage.setItem(KEY_CLIENTS, JSON.stringify(clients)); }
+
+// DOM refs
+const tabla = document.getElementById('tabla-productos');
+const totalProductsEl = document.getElementById('total-products');
+const valorInvEl = document.getElementById('valor-inventario');
+const stockBajoEl = document.getElementById('stock-bajo');
+const ingresos7El = document.getElementById('ingresos-7d');
+const filtroCat = document.getElementById('filtro-categoria');
+const buscador = document.getElementById('buscador');
+const tableCount = document.getElementById('table-count');
+const salesLog = document.getElementById('sales-log');
+const clientsTable = document.getElementById('clients-table');
+const saleClientSelect = document.getElementById('sale-client');
+
+// charts
+let chartIngresos=null, chartTop=null;
+
+// Save helpers
+function saveProducts(){ localStorage.setItem(KEY_PRODUCTS, JSON.stringify(products)); }
+function saveSales(){ localStorage.setItem(KEY_SALES, JSON.stringify(sales)); }
+function saveClients(){ localStorage.setItem(KEY_CLIENTS, JSON.stringify(clients)); }
+
+// render categories filter
+function renderCategorias(){
+  const cats = Array.from(new Set(products.map(p=>p.category||'sin-categoria')));
+  filtroCat.innerHTML = '<option value="todos">Todas las categorías</option>';
+  cats.forEach(c=>{ const opt=document.createElement('option'); opt.value=c; opt.textContent=c; filtroCat.appendChild(opt); });
+}
+
+// render table
+function renderTabla(){
+  const filtro = filtroCat.value || 'todos';
+  const q = buscador.value.trim().toLowerCase();
+  tabla.innerHTML = '';
+  let count = 0;
+  products.forEach((p, idx) => {
+    if(filtro !== 'todos' && p.category !== filtro) return;
+    if(q && !(p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q))) return;
+    count++;
+    const tr = document.createElement('tr');
+    const total = (p.stock * Number(p.price || 0));
+    // stock badge
+    let stockBadge = '';
+    if(Number(p.stock) <= 0) stockBadge = `<span class="stock-zero">Sin stock</span>`;
+    else if(Number(p.stock) <= 5) stockBadge = `<span class="stock-low">${p.stock} (bajo)</span>`;
+    else stockBadge = `<span class="stock-ok">${p.stock}</span>`;
+    tr.innerHTML = `
+      <td><img src="${p.image||'https://i.imgur.com/placeholder.png'}" class="table-img" onerror="this.src='https://i.imgur.com/placeholder.png'"></td>
+      <td>${p.sku||''}</td>
+      <td>${p.name}</td>
+      <td>${p.brand||''}</td>
+      <td>${p.category||''}</td>
+      <td>${stockBadge}</td>
+      <td>S/ ${fmt(p.price)}</td>
+      <td>S/ ${fmt(total)}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick="openEdit(${idx})"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-success me-1" onclick="quickAddStock(${idx})"><i class="bi bi-plus-square"></i></button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${idx})"><i class="bi bi-trash"></i></button>
+      </td>
+    `;
+    tabla.appendChild(tr);
+  });
+  tableCount.textContent = count;
+  renderResumen();
+}
+
+// render resumen and sales log
+function renderResumen(){
+  totalProductsEl.textContent = products.length;
+  const valor = products.reduce((acc,p)=> acc + (p.stock * Number(p.price||0)),0);
+  valorInvEl.textContent = 'S/ ' + fmt(valor);
+  const low = products.filter(p=>Number(p.stock||0) <= 5).length;
+  stockBajoEl.textContent = low;
+  // ingresos 7d
+  const now = Date.now();
+  const weekAgo = now - 7*24*3600*1000;
+  const ingresos7 = sales.filter(s=> new Date(s.date).getTime() >= weekAgo).reduce((acc,s)=> acc + Number(s.total||0),0);
+  ingresos7El.textContent = 'S/ ' + fmt(ingresos7);
+  // sales log
+  salesLog.innerHTML = '';
+  sales.slice().reverse().forEach(s=>{
+    const tr = document.createElement('tr');
+    const date = new Date(s.date).toLocaleString();
+    tr.innerHTML = `<td style="width:220px">${date}</td><td>${s.items.map(i=> i.sku+' x'+i.qty).join(', ')}</td><td>S/ ${fmt(s.total)}</td>`;
+    salesLog.appendChild(tr);
+  });
+  // clients table
+  clientsTable.innerHTML = '';
+  clients.slice().reverse().forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.name}</td><td>${c.contact||''}</td><td>${c.notes||''}</td><td>${new Date(c.date).toLocaleDateString()}</td>`;
+    clientsTable.appendChild(tr);
+  });
+  // sale-client select
+  saleClientSelect.innerHTML = '<option value="">-- cliente --</option>';
+  clients.forEach(cl=> {
+    const opt = document.createElement('option'); opt.value = cl.name; opt.textContent = cl.name + (cl.contact? ' — '+cl.contact : '');
+    saleClientSelect.appendChild(opt);
+  });
+  // charts
+  renderCharts();
+}
+
+// actions
+function openEdit(index){
+  const p = products[index];
+  document.getElementById('editIndex').value = index;
+  document.getElementById('p-sku').value = p.sku;
+  document.getElementById('p-name').value = p.name;
+  document.getElementById('p-brand').value = p.brand;
+  document.getElementById('p-cat').value = p.category;
+  document.getElementById('p-stock').value = p.stock;
+  document.getElementById('p-price').value = p.price;
+  document.getElementById('p-img').value = p.image || '';
+  const modal = new bootstrap.Modal(document.getElementById('productModal'));
+  modal.show();
+}
+
+function deleteProduct(index){
+  if(!confirm('¿Eliminar este producto?')) return;
+  products.splice(index,1);
+  saveProducts(); renderCategorias(); renderTabla();
+}
+
+function quickAddStock(idx){
+  const qty = prompt('Agregar cantidad al stock (número positivo):', '1');
+  const n = Number(qty);
+  if(isNaN(n) || n<=0) return alert('Cantidad inválida');
+  products[idx].stock = Number(products[idx].stock || 0) + n;
+  saveProducts(); renderTabla();
+}
+
+// product form
+document.getElementById('productForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const editIndex = document.getElementById('editIndex').value;
+  const newP = {
+    sku: document.getElementById('p-sku').value.trim(),
+    name: document.getElementById('p-name').value.trim(),
+    brand: document.getElementById('p-brand').value.trim(),
+    category: document.getElementById('p-cat').value.trim() || 'sin-categoria',
+    stock: Number(document.getElementById('p-stock').value) || 0,
+    price: Number(document.getElementById('p-price').value) || 0,
+    image: document.getElementById('p-img').value.trim()
+  };
+  if(editIndex !== '') {
+    products[Number(editIndex)] = newP;
+  } else {
+    // avoid duplicate SKU
+    if(products.some(p=>p.sku === newP.sku)) return alert('SKU ya existe. Cambia el SKU.');
+    products.push(newP);
+  }
+  saveProducts();
+  renderCategorias(); renderTabla();
+  const modal = bootstrap.Modal.getInstance(document.getElementById('productModal'));
+  modal.hide();
+  document.getElementById('productForm').reset();
+  document.getElementById('editIndex').value = '';
+});
+
+// build sale modal
+document.getElementById('btn-open-sale').addEventListener('click', buildSaleModal);
+function buildSaleModal(){
+  const area = document.getElementById('sale-items-area'); area.innerHTML = '';
+  products.forEach((p, idx)=> {
+    const row = document.createElement('div');
+    row.className = 'd-flex gap-2 align-items-center mb-2';
+    row.innerHTML = `
+      <div style="width:40px"><img src="${p.image||'https://i.imgur.com/placeholder.png'}" style="width:40px;height:30px;object-fit:cover;border-radius:4px" onerror="this.src='https://i.imgur.com/placeholder.png'"></div>
+      <div style="flex:1"><strong>${p.name}</strong><br/><small class="small-muted">${p.sku} — Stock: ${p.stock}</small></div>
+      <div style="width:120px"><input type="number" min="0" max="${p.stock}" data-idx="${idx}" class="form-control form-control-sm sale-qty" placeholder="0"></div>
+    `;
+    area.appendChild(row);
+  });
+  document.querySelectorAll('.sale-qty').forEach(inp=> inp.addEventListener('input', updateSaleTotal));
+  updateSaleTotal();
+}
+
+function updateSaleTotal(){
+  const qtyInputs = document.querySelectorAll('.sale-qty');
+  let total = 0;
+  qtyInputs.forEach(inp=>{
+    const idx = Number(inp.dataset.idx);
+    const q = Number(inp.value||0);
+    if(q>0) total += q * Number(products[idx].price || 0);
+  });
+  document.getElementById('sale-total').textContent = 'S/ ' + fmt(total);
+}
+
+document.getElementById('saleForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const qtyInputs = document.querySelectorAll('.sale-qty');
+  const items = [];
+  for(const inp of qtyInputs){
+    const idx = Number(inp.dataset.idx);
+    const q = Number(inp.value||0);
+    if(q>0){
+      if(q > products[idx].stock) { alert('Cantidad mayor que stock para ' + products[idx].name); return; }
+      items.push({ sku: products[idx].sku, name: products[idx].name, qty: q, unit_price: Number(products[idx].price) });
+    }
+  }
+  if(items.length === 0) { alert('Selecciona al menos un producto'); return; }
+  const total = items.reduce((a,b)=> a + b.qty * b.unit_price, 0);
+  // decrease stock
+  items.forEach(it=> {
+    const p = products.find(x=> x.sku === it.sku);
+    if(p) p.stock = Number(p.stock) - Number(it.qty);
+  });
+  const sale = { date: new Date().toISOString(), client: document.getElementById('sale-client').value || null, items, total };
+  sales.push(sale);
+  saveSales(); saveProducts(); renderTabla();
+  const modal = bootstrap.Modal.getInstance(document.getElementById('saleModal')); modal.hide();
+  document.getElementById('saleForm').reset();
+  alert('Venta registrada — Total: S/ ' + fmt(total));
+});
+
+// clients
+document.getElementById('clientForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const c = { name: document.getElementById('c-name').value.trim(), contact: document.getElementById('c-contact').value.trim(), notes: document.getElementById('c-notes').value.trim(), date: new Date().toISOString() };
+  clients.push(c); saveClients(); renderResumen();
+  const modal = bootstrap.Modal.getInstance(document.getElementById('clientModal')); modal.hide();
+  document.getElementById('clientForm').reset();
+});
+
+// filters and search
+buscador.addEventListener('input', renderTabla);
+filtroCat.addEventListener('change', renderTabla);
+
+// export CSV
+document.getElementById('btn-export').addEventListener('click', function(){
+  const headers = ['sku','name','brand','category','stock','price'];
+  const rows = products.map(p => headers.map(h => `"${String(p[h]===undefined?'':p[h])}"`).join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'inventario_abba.csv'; a.click(); a.remove();
+});
+
+// generate SQL (SQL Server) and download
+document.getElementById('btn-sql').addEventListener('click', function(){
+  let sql = `USE AbbaJirehInventario;\nGO\n\nIF OBJECT_ID('dbo.Productos','U') IS NOT NULL DROP TABLE dbo.Productos;\nCREATE TABLE dbo.Productos (\n  id INT IDENTITY(1,1) PRIMARY KEY,\n  codigo NVARCHAR(50) NOT NULL,\n  nombre NVARCHAR(150) NOT NULL,\n  marca NVARCHAR(100),\n  categoria NVARCHAR(100),\n  stock INT,\n  precio DECIMAL(10,2)\n);\nGO\n\nINSERT INTO dbo.Productos (codigo, nombre, marca, categoria, stock, precio) VALUES\n`;
+  const values = products.map(p => `('${p.sku.replace(/'/g,"''")}','${p.name.replace(/'/g,"''")}','${(p.brand||'').replace(/'/g,"''")}','${(p.category||'').replace(/'/g,"''")}',${p.stock},${Number(p.price).toFixed(2)})`);
+  sql += values.join(',\n') + ';\nGO\n';
+  const blob = new Blob([sql], {type: 'text/sql;charset=utf-8;'}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'inventario_abba.sql'; a.click(); a.remove();
+});
+
+// clear sales
+document.getElementById('btn-clear-sales').addEventListener('click', function(){
+  if(!confirm('Borrar todo el registro de ventas?')) return;
+  sales = []; saveSales(); renderResumen();
+});
+
+// reset initial
+document.getElementById('btn-reset').addEventListener('click', function(){
+  if(!confirm('Restaurar inventario inicial (sobrescribirá los datos actuales)?')) return;
+  products = initialProducts.slice(); sales = []; clients = []; saveProducts(); saveSales(); saveClients(); renderCategorias(); renderTabla(); alert('Inventario restaurado.');
+});
+
+// export/import JSON
+document.getElementById('btn-export-all-json').addEventListener('click', function(){
+  const data = { products, sales, clients };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'abba_inventario_backup.json'; a.click(); a.remove();
+});
+
+document.getElementById('btn-clear-all').addEventListener('click', function(){
+  if(!confirm('Borrar productos y ventas (irrecuperable)?')) return;
+  products = []; sales = []; clients = []; saveProducts(); saveSales(); saveClients(); renderCategorias(); renderTabla(); alert('Datos borrados.');
+});
+
+// quick add opens modal
+document.getElementById('quickAdd').addEventListener('click', function(){ const modal = new bootstrap.Modal(document.getElementById('productModal')); modal.show(); });
+
+// navigation
+document.getElementById('nav-inventario').addEventListener('click', ()=> showView('inventario'));
+document.getElementById('nav-clientes').addEventListener('click', ()=> showView('clientes'));
+document.getElementById('nav-reportes').addEventListener('click', ()=> showView('reportes'));
+document.getElementById('nav-config').addEventListener('click', ()=> showView('config'));
+function showView(v){
+  document.getElementById('view-inventario').classList.toggle('d-none', v!=='inventario');
+  document.getElementById('view-clientes').classList.toggle('d-none', v!=='clientes');
+  document.getElementById('view-reportes').classList.toggle('d-none', v!=='reportes');
+  document.getElementById('view-config').classList.toggle('d-none', v!=='config');
+  // set active nav
+  ['nav-inventario','nav-clientes','nav-reportes','nav-config'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('nav-'+v).classList.add('active');
+  // default 'inventario' loads charts
+  if(v==='reportes') renderCharts();
+}
+
+// Charts
+function renderCharts(){
+  // ingresos 7 dias
+  const now = Date.now();
+  const dayMs = 24*3600*1000;
+  const labels = [];
+  const ingresos = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(now - i*dayMs);
+    labels.push(d.toLocaleDateString());
+    const start = d.setHours(0,0,0,0);
+    const end = d + dayMs -1;
+    const total = sales.filter(s => {
+      const t = new Date(s.date).getTime();
+      return t >= start && t <= end;
+    }).reduce((acc,s)=> acc + Number(s.total||0),0);
+    ingresos.push(total);
+  }
+  const ctx = document.getElementById('chart-ingresos').getContext('2d');
+  if(chartIngresos) chartIngresos.destroy();
+  chartIngresos = new Chart(ctx, { type:'bar', data:{ labels, datasets:[{ label:'S/ ingresos', data: ingresos }] }, options:{ responsive:true } });
+
+  // top products (30 dias)
+  const cutoff = Date.now() - 30*dayMs;
+  const countMap = {};
+  sales.forEach(s=>{
+    if(new Date(s.date).getTime() < cutoff) return;
+    s.items.forEach(it => { countMap[it.sku] = (countMap[it.sku]||0) + it.qty; });
+  });
+  const entries = Object.entries(countMap).sort((a,b)=> b[1]-a[1]).slice(0,8);
+  const labels2 = entries.map(e=> e[0]);
+  const data2 = entries.map(e=> e[1]);
+  const ctx2 = document.getElementById('chart-top').getContext('2d');
+  if(chartTop) chartTop.destroy();
+  chartTop = new Chart(ctx2, { type:'pie', data:{ labels: labels2, datasets: [{ data: data2 }] }, options:{ responsive:true } });
+}
+
+// initial render
+renderCategorias(); renderTabla(); renderResumen();
+</script>
+</body>
+</html>
